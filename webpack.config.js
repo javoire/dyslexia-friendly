@@ -7,7 +7,6 @@ import WriteFilePlugin from 'write-file-webpack-plugin';
 import MiniCssExtractPlugin from 'mini-css-extract-plugin';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
-import { CleanWebpackPlugin } from 'clean-webpack-plugin';
 import WebpackStringReplacer from 'webpack-string-replacer';
 
 import env from './utils/env.js';
@@ -153,6 +152,7 @@ const extensionConfig = {
   output: {
     path: extensionOutPath,
     filename: '[name].js',
+    clean: true,
   },
   plugins: [
     ...sharedConfig.plugins,
@@ -188,9 +188,6 @@ const extensionConfig = {
       filename: extensionOutPath + '/options.html',
       chunks: ['options'],
     }),
-    new CleanWebpackPlugin({
-      cleanAfterEveryBuildPatterns: ['extension'],
-    }),
     // copy static files that aren't imported anywhere
     new CopyWebpackPlugin({
       patterns: [
@@ -218,9 +215,6 @@ const websiteConfig = {
   context: websiteSrcPath,
   plugins: [
     ...sharedConfig.plugins,
-    new CleanWebpackPlugin({
-      cleanAfterEveryBuildPatterns: ['website'],
-    }),
     // Website images aren't imported anywhere (referenced via static src in
     // index.html), so copy them into the build. Without this the mobile popup
     // fallback (popup.png) 404s on narrow viewports (RAN-176).
@@ -250,6 +244,7 @@ const websiteConfig = {
   output: {
     path: websiteOutPath,
     filename: '[name]-[chunkhash].js',
+    clean: true,
   },
 };
 
