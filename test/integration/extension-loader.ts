@@ -24,7 +24,7 @@ export async function loadExtensionInBrowser(): Promise<ExtensionTestContext> {
   // Check if extension build directory exists
   if (!existsSync(extensionPath)) {
     throw new Error(
-      `Extension build directory not found at: ${extensionPath}. Please run 'yarn build' first.`,
+      `Extension build directory not found at: ${extensionPath}. Please run 'pnpm build' first.`,
     );
   }
 

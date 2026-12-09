@@ -30,6 +30,12 @@ body.dyslexia-friendly.dyslexia-friendly-font-opendyslexic h6 {
   line-height: 200% !important;
 }
 
+body.dyslexia-friendly.dyslexia-friendly-font-opendyslexicalta
+  :is(*, article, main, section, div, p, span, h1, h2, h3, h4, h5, h6) {
+  font-family: 'opendyslexicalta' !important;
+  line-height: 200% !important;
+}
+
 body.dyslexia-friendly.dyslexia-friendly-font-opendyslexicmono *,
 body.dyslexia-friendly.dyslexia-friendly-font-opendyslexicmono article,
 body.dyslexia-friendly.dyslexia-friendly-font-opendyslexicmono main,
@@ -255,8 +261,8 @@ body.dyslexia-friendly .highlight {
 on track while reading. This shading is very
 subtle so it is not annoying, but it still
 helps.                                       */
-body.dyslexia-friendly p:nth-child(even),
-body.dyslexia-friendly li:nth-child(even) {
+body.dyslexia-friendly.dyslexia-friendly-paragraph-shading p:nth-child(even),
+body.dyslexia-friendly.dyslexia-friendly-paragraph-shading li:nth-child(even) {
   background-color: rgba(0, 0, 0, 0.06);
 }
 

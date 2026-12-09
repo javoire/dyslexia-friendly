@@ -84,3 +84,31 @@
   font-weight: bold;
   font-style: italic;
 }
+
+@font-face {
+  font-family: 'opendyslexicalta';
+  src: url('../fonts/open-dyslexic-alt-a/OpenDyslexicAlta-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'opendyslexicalta';
+  src: url('../fonts/open-dyslexic-alt-a/OpenDyslexicAlta-Italic.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'opendyslexicalta';
+  src: url('../fonts/open-dyslexic-alt-a/OpenDyslexicAlta-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'opendyslexicalta';
+  src: url('../fonts/open-dyslexic-alt-a/OpenDyslexicAlta-BoldItalic.otf') format('opentype');
+  font-weight: 700;
+  font-style: italic;
+}

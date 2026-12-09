@@ -1,5 +1,7 @@
 # DyslexiaFriendly
 
+> This repository is a read-only mirror. Development happens in a private monorepo, and every change made there is synced here. Issues are welcome.
+
 #### [Install from Chrome Web Store](https://chrome.google.com/webstore/detail/dyslexia-friendly/miepjgfkkommhllbbjaedffcpkncboeo)
 
 ## Description
@@ -8,7 +10,7 @@ DyslexiaFriendly is a Google Chrome extension that increases readabilty of web p
 
 ## Features
 
-You can change the font on all websites to either Open Dyslexic or Comic Sans. The visual appearance of all web sites is also enhanced with odd/even background shading of paragraphs and a vertical ruler that follows the mouse cursor.
+Choose a reading font, including Open Dyslexic, Open Dyslexic Alt-A with a rounded lowercase a, and Comic Sans. The popup lets you turn alternating paragraph shading and the reading ruler on or off independently. Hovering over a paragraph still highlights it when alternating shading is off.
 
 The features listed here are also implemented: http://antijingoist.github.io/web-accessibility/
 
@@ -17,7 +19,7 @@ The features listed here are also implemented: http://antijingoist.github.io/web
 ### Website
 
 ```shell
-$ yarn start
+$ pnpm website
 ```
 
 ### Extension Popup
@@ -25,48 +27,36 @@ $ yarn start
 Run the popup of the extension only. However, any messages to background or content scripts will not be sent (as those scripts don't exist in this mode). This devserver is useful for quicker tweaking and styling the popup.
 
 ```
-$ yarn start-extension
+$ pnpm extension
 ```
 
 ### Full extension
 
 Do once:
 
-1. Run `yarn build`
+1. Run `pnpm build`
 1. Navigate to `chrome://extensions` in Chrome
 1. Enable "Developer mode",
 1. Click "Load unpacked extension" and select the `build/` folder
 
 Do on changes to source files:
 
-1. Run `yarn build`
+1. Run `pnpm build`
 1. Navigate to `chrome://extensions` in Chrome
 1. Click the reload button on the extension card (circular arrow icon)
 
 ### Testing
 
 ```bash
-yarn test # runs all tests
-yarn test:integration # runs integration tests
-yarn test:unit # runs unit tests
-yarn verify # verify all
+pnpm test # runs all tests
+pnpm test:integration # runs integration tests
+pnpm test:unit # runs unit tests
+pnpm verify # verify all
 ```
 
-### Publish
+### Publish and deploy
 
-The CI pipeline triggers publish on new git tags.
-
-After a PR is merged to master:
-
-1. Update the version number in `src/extension/manifest.json` on master
-1. Create a new Release (and tag) for that version and the publish-pipeline will be triggered
-
-Note: The publish-pipeline may fail if another version was recently published, since the past version will still be
-stuck in the review process. The review process is usually ~1 day.
-
-### Deploy
-
-The website is deployed on all merges to master in CI.
+See "Bazel and CI" in [AGENTS.md](AGENTS.md): the website deploys on every `main` push that changes it, and the extension is released to the Chrome Web Store weekly by semantic-release.
 
 ### Design
 

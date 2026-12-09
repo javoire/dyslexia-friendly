@@ -99,6 +99,11 @@ export function applyConfigToRoot(
   const siteDisabled =
     hostname !== null && (config.disabledSites || []).includes(hostname);
 
+  root.toggleClass(
+    'dyslexia-friendly-paragraph-shading',
+    config.extensionEnabled && !siteDisabled && config.paragraphShadingEnabled,
+  );
+
   const fontScaleEnabled =
     config.extensionEnabled &&
     !siteDisabled &&

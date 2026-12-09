@@ -22,7 +22,7 @@ describe('store', () => {
     });
   });
   test('getAll() returns saved config in chrome.storage', (done) => {
-    const mockConfig = { somevalue: 1 };
+    const mockConfig = { rulerEnabled: false };
     global.chrome = {
       storage: {
         sync: {
@@ -34,7 +34,7 @@ describe('store', () => {
     };
     store.getAll(function (config) {
       try {
-        expect(config).toEqual(mockConfig);
+        expect(config).toEqual({ ...DEFAULT_CONFIG, ...mockConfig });
         done();
       } catch (error) {
         done(error);
@@ -42,7 +42,7 @@ describe('store', () => {
     });
   });
   test('get() returns the value', (done) => {
-    const mockConfig = { somevalue: 1 };
+    const mockConfig = { rulerEnabled: false };
     global.chrome = {
       storage: {
         sync: {
@@ -52,9 +52,9 @@ describe('store', () => {
         },
       },
     };
-    store.get('somevalue', function (value) {
+    store.get('rulerEnabled', function (value) {
       try {
-        expect(value).toEqual(1);
+        expect(value).toBe(false);
         done();
       } catch (error) {
         done(error);
@@ -62,9 +62,9 @@ describe('store', () => {
     });
   });
   test('update() returns updated config', (done) => {
-    const mockConfig = { somevalue: 1 };
-    const mockNewConfigValues = { anewvalue: 2 };
-    const mockUpdatedConfig = { somevalue: 1, anewvalue: 2 };
+    const mockConfig = { rulerEnabled: false };
+    const mockNewConfigValues = { fontChoice: 'opendyslexicalta' };
+    const mockUpdatedConfig = { ...DEFAULT_CONFIG, ...mockConfig, ...mockNewConfigValues };
     global.chrome = {
       storage: {
         sync: {
@@ -86,9 +86,8 @@ describe('store', () => {
       }
     });
   });
-  test('updateChangedConfigValue() updates correct values', () => {
+  test('updateChangedConfigValues preserves fields absent from a partial update', () => {
     const storedConfig = {
-      somenumber: 1,
       extensionEnabled: true,
       fontChoice: 'opendyslexic',
       fontEnabled: false,
@@ -103,11 +102,11 @@ describe('store', () => {
     };
 
     const updatedConfig = {
-      somenumber: 1,
-      extensionEnabled: false,
+      ...DEFAULT_CONFIG,
+      extensionEnabled: true,
       fontChoice: 'comicsans',
       fontEnabled: true,
-      backgroundEnabled: false,
+      backgroundEnabled: true,
       backgroundChoice: 'softblue',
     };
 
@@ -116,14 +115,13 @@ describe('store', () => {
     );
   });
 
-  // RAN-23: a new subscriber must be primed with the *stored* config,
-  // not DEFAULT_CONFIG. The old behaviour pushed rulerEnabled:true on every
-  // service-worker cold start, making a disabled ruler reappear in new tabs.
+  // A newly injected page must honor an explicitly disabled ruler.
   test('subscribe() primes the callback with stored config, not defaults', (done) => {
     const storedConfig = { ...DEFAULT_CONFIG, rulerEnabled: false };
     global.chrome = {
       storage: {
         sync: {
+          onChanged: { addListener() {} },
           get: function (key, fn) {
             fn({ config: { ...storedConfig } });
           },
@@ -179,12 +177,12 @@ describe('store', () => {
     expect(DEFAULT_CONFIG.disabledSites).toEqual([]);
   });
 
-  test('disabledSites survives updateChangedConfigValues (boolean reset)', () => {
+  test('disabledSites survives a partial settings update', () => {
     const storedConfig = {
       ...DEFAULT_CONFIG,
       disabledSites: ['example.com'],
     };
-    // a boolean-only update must not wipe the array
+    // A boolean-only update preserves the array.
     const result = updateChangedConfigValues(storedConfig, {
       fontEnabled: true,
     });
@@ -213,6 +211,7 @@ describe('store', () => {
     const formPayload = {
       extensionEnabled: true,
       fontEnabled: false,
+      paragraphShadingEnabled: false,
       fontSizeEnabled: true,
       rulerEnabled: true,
       backgroundEnabled: false,
@@ -221,6 +220,7 @@ describe('store', () => {
     const result = updateChangedConfigValues(storedConfig, formPayload);
     expect(result.disabledSites).toEqual(['example.com']);
     expect(result.fontEnabled).toBe(false);
+    expect(result.paragraphShadingEnabled).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(result, '')).toBe(false);
   });
 

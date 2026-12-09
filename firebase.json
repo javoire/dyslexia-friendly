@@ -1,5 +1,7 @@
 {
   "hosting": {
-    "public": "build/website"
+    "public": "dist",
+    "ignore": ["firebase.json", "**/.DS_Store", "**/node_modules/**"],
+    "site": "dyslexia-friendly-da1a1"
   }
 }

@@ -83,8 +83,7 @@ function setupDisableSiteToggle(): void {
             : current.filter((h) => h !== hostname);
           knownDisabledSites = disabledSites;
           debug('updating disabledSites', disabledSites);
-          // persist via the normal update flow; the service worker pushes
-          // the new config to the active tab so the change applies live.
+          // The content scripts apply the stored change directly.
           chrome.runtime.sendMessage({
             message: 'updateConfig',
             data: { disabledSites },

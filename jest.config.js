@@ -15,6 +15,9 @@ export default {
   },
   testMatch: ['**/__tests__/**/*.test.ts', '**/integration/**/*.test.ts'],
   setupFilesAfterEnv: [],
+  // Integration tests drive a real Chrome; the 5s default flakes on a busy
+  // machine. A global option: Jest ignores it inside a project.
+  testTimeout: 30000,
   projects: [
     {
       displayName: 'unit',

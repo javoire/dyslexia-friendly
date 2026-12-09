@@ -5,6 +5,7 @@ export interface UserConfig {
   fontEnabled: boolean;
   fontSizeEnabled: boolean;
   rulerEnabled: boolean;
+  paragraphShadingEnabled: boolean;
   rulerSize: number;
   rulerColor: string;
   rulerOpacity: number;
@@ -31,6 +32,7 @@ export const DEFAULT_CONFIG: UserConfig = {
   fontEnabled: true,
   fontSizeEnabled: true,
   rulerEnabled: true,
+  paragraphShadingEnabled: true,
   rulerSize: 30,
   rulerColor: '#000000',
   rulerOpacity: 0.1,
@@ -44,119 +46,46 @@ export const DEFAULT_CONFIG: UserConfig = {
   disabledSites: [],
 };
 
-export const updateChangedConfigValues = (
-  config: UserConfig,
-  newConfigValues: Partial<UserConfig>,
-): UserConfig => {
-  for (const key in config) {
-    if (typeof config[key as ConfigKey] === 'boolean') {
-      // checkboxes that are off will be missing in the
-      // form payload, so we set all checkboxes to off here,
-      // and then below the ones that are checked will be
-      // set to (back) on
-      (config as unknown as Record<string, ConfigValue>)[key] = false;
-    }
-  }
-  return Object.assign(config, newConfigValues);
-};
-
 type ConfigCallback = (config: UserConfig) => void;
-type ValueCallback = (value: ConfigValue) => void;
 
-const subscribers: ConfigCallback[] = [];
+export const updateChangedConfigValues = (
+  config: Partial<UserConfig>,
+  newConfigValues: Partial<UserConfig>,
+): UserConfig => ({ ...DEFAULT_CONFIG, ...config, ...newConfigValues });
 
-export interface Store {
-  update: (
-    newConfigValues: Partial<UserConfig>,
-    callback?: ConfigCallback,
-  ) => void;
-  set: (config: UserConfig, callback?: ConfigCallback) => void;
-  get: (key: ConfigKey, callback: ValueCallback) => void;
-  getAll: (callback: ConfigCallback) => void;
-  subscribe: (callback: ConfigCallback) => void;
-}
-
-export const store: Store = {
-  /**
-   * Interpolate form data with what's in the store, in case values are missing from the form
-   * then save.
-   */
-  update: function (
-    newConfigValues: Partial<UserConfig>,
-    callback?: ConfigCallback,
-  ): void {
-    chrome.storage.sync.get(
-      'config',
-      function (storageData: { config?: UserConfig }) {
-        const updatedConfig = updateChangedConfigValues(
-          storageData.config || DEFAULT_CONFIG,
-          newConfigValues,
-        );
-        chrome.storage.sync.set({ config: updatedConfig }, function () {
-          debug('saved updated config', updatedConfig);
-
-          // notify subscribers
-          subscribers.forEach(function (subscriber) {
-            subscriber(updatedConfig);
-          });
-          if (callback) {
-            callback(updatedConfig);
-          }
-        });
-      },
-    );
-  },
-
-  set: function (config: UserConfig, callback?: ConfigCallback): void {
-    chrome.storage.sync.set({ config }, function () {
-      chrome.storage.sync.get(
-        'config',
-        function (storageData: { config?: UserConfig }) {
-          if (callback) {
-            callback(storageData.config as UserConfig);
-          }
-        },
-      );
+export const store = {
+  update(newConfigValues: Partial<UserConfig>, callback?: ConfigCallback): void {
+    store.getAll((config) => {
+      const updatedConfig = updateChangedConfigValues(config, newConfigValues);
+      chrome.storage.sync.set({ config: updatedConfig }, () => {
+        debug('saved updated config', updatedConfig);
+        callback?.(updatedConfig);
+      });
     });
   },
 
-  get: function (key: ConfigKey, callback: ValueCallback): void {
-    chrome.storage.sync.get(
-      'config',
-      function (storageData: { config?: UserConfig }) {
-        const config = storageData.config;
-        // this is a failsafe in case the config doesn't
-        // exist in storage, shouldn't happen..
-        if (!config) {
-          return callback(DEFAULT_CONFIG[key]);
-        }
-        return callback(config[key]);
-      },
-    );
+  get(key: ConfigKey, callback: (value: ConfigValue) => void): void {
+    store.getAll((config) => callback(config[key]));
   },
 
-  getAll: function (callback: ConfigCallback): void {
-    chrome.storage.sync.get(
-      'config',
-      function (storageData: { config?: UserConfig }) {
-        const config = storageData.config;
-        // this is a failsafe in case the config doesn't
-        // exist in storage, shouldn't happen...
-        if (!config) {
-          return callback(DEFAULT_CONFIG);
-        }
-        return callback(config);
-      },
-    );
+  getAll(callback: ConfigCallback): void {
+    chrome.storage.sync.get('config', (storageData: { config?: Partial<UserConfig> }) => {
+      callback({ ...DEFAULT_CONFIG, ...storageData.config });
+    });
   },
 
-  // subscribe to changes in store
-  subscribe: function (callback: ConfigCallback): void {
-    subscribers.push(callback);
-    // Prime with the actual stored config, not DEFAULT_CONFIG. Priming with
-    // defaults (rulerEnabled:true) pushed the ruler back on every
-    // service-worker cold start, making a disabled ruler reappear in new
-    // tabs (RAN-23).
-    store.getAll(callback);
+  subscribe(callback: ConfigCallback): void {
+    // Stored settings apply in every injected document, including ones that
+    // are not the active tab, such as a Vivaldi Web Panel.
+    let receivedChange = false;
+    chrome.storage.sync.onChanged.addListener(({ config }) => {
+      if (config) {
+        receivedChange = true;
+        callback({ ...DEFAULT_CONFIG, ...config.newValue });
+      }
+    });
+    store.getAll((config) => {
+      if (!receivedChange) callback(config);
+    });
   },
 };

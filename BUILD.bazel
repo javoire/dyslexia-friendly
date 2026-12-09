@@ -1,0 +1,154 @@
+load("@aspect_bazel_lib//lib:copy_directory.bzl", "copy_directory")
+load("@aspect_bazel_lib//lib:directory_path.bzl", "directory_path")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_run_binary", "js_test")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools:firebase.bzl", "firebase_deploy")
+load("//tools:verify_inputs.bzl", "verify_inputs")
+
+npm_link_all_packages()
+
+verify_inputs(exclude = [".claude/**"])
+
+# Everything webpack, Jest, ESLint and tsc read.
+SRCS = glob(
+    [
+        "src/**",
+        "utils/**",
+        "test/**",
+        "*.js",
+        "*.json",
+    ],
+    exclude = ["firebase.json"],
+)
+
+directory_path(
+    name = "webpack_entry_point",
+    directory = ":node_modules/webpack-cli/dir",
+    path = "bin/cli.js",
+)
+
+js_binary(
+    name = "webpack_bin",
+    entry_point = ":webpack_entry_point",
+    data = [":node_modules"],
+)
+
+# webpack.config.js exports two configs; each is its own action so the
+# extension and the website are separately addressable tree artifacts.
+[
+    js_run_binary(
+        name = target,
+        tool = ":webpack_bin",
+        srcs = SRCS + [":node_modules"],
+        args = ["--config-name", target],
+        chdir = package_name(),
+        env = {"NODE_ENV": "production"},
+        out_dirs = ["build/" + target],
+    )
+    for target in [
+        "extension",
+        "website",
+    ]
+]
+
+# The website as firebase.json's `public` dir.
+copy_directory(
+    name = "web_bundle",
+    src = ":website",
+    out = "dist",
+)
+
+directory_path(
+    name = "firebase_entry_point",
+    directory = ":node_modules/firebase-tools/dir",
+    path = "lib/bin/firebase.js",
+)
+
+js_binary(
+    name = "firebase_bin",
+    entry_point = ":firebase_entry_point",
+    data = [":node_modules/firebase-tools/dir"],
+)
+
+# dyslexiafriendly.dev. The site predates the monorepo and stays in its own
+# Firebase project.
+firebase_deploy(
+    name = "firebase_deploy",
+    deploy_script = "//tools:firebase_deploy.sh",
+    firebase_bin = ":firebase_bin",
+    bundle = ":web_bundle",
+    hosting_site = "dyslexia-friendly-da1a1",
+    project = "dyslexia-friendly-da1a1",
+)
+
+directory_path(
+    name = "jest_entry_point",
+    directory = ":node_modules/jest/dir",
+    path = "bin/jest.js",
+)
+
+js_test(
+    name = "unit_test",
+    entry_point = ":jest_entry_point",
+    args = [
+        "--selectProjects",
+        "unit",
+        "--ci",
+        "--no-watchman",
+        "--no-cache",
+    ],
+    chdir = package_name(),
+    data = SRCS + [":node_modules"],
+    node_options = ["--experimental-vm-modules"],
+)
+
+directory_path(
+    name = "eslint_entry_point",
+    directory = ":node_modules/eslint/dir",
+    path = "bin/eslint.js",
+)
+
+js_test(
+    name = "lint_test",
+    entry_point = ":eslint_entry_point",
+    args = ["src"],
+    chdir = package_name(),
+    data = SRCS + [":node_modules"],
+)
+
+directory_path(
+    name = "tsc_entry_point",
+    directory = ":node_modules/typescript/dir",
+    path = "bin/tsc",
+)
+
+js_test(
+    name = "type_check_test",
+    entry_point = ":tsc_entry_point",
+    args = ["--noEmit"],
+    chdir = package_name(),
+    data = SRCS + [":node_modules"],
+)
+
+# Run by tools/verify-main.py (the merge train), never by `bazel test //...`:
+# the integration tests and the packed-zip proof drive a real Chrome through
+# Puppeteer from the source tree. The proof also writes screenshots and an
+# H.264 video under .claude/screenshots/.
+sh_test(
+    name = "chrome_test",
+    timeout = "long",
+    srcs = ["local_test.sh"],
+    data = [
+        ":verify_inputs",
+        "//:package.json",
+        "//:pnpm-lock.yaml",
+        "//:pnpm-workspace.yaml",
+        "//tools:verify_local.sh",
+    ],
+    tags = [
+        "local",
+        "manual",
+        "no-remote-cache",
+    ],
+)

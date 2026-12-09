@@ -1,3 +1,8 @@
+# Run from apps/dyslexia-friendly by .github/workflows/dyslexia-friendly-release.yml.
+# semantic-release-monorepo only counts commits that touch this directory, so
+# other apps' feat/fix commits never cut an extension release.
+extends: semantic-release-monorepo
+
 branches:
   - main
 
@@ -9,4 +14,6 @@ plugins:
   - "@semantic-release/github"
 
 preset: conventionalcommits
-tagFormat: "v${version}"
+# Releases before the move to the monorepo were tagged v*; those tags were
+# imported as dyslexia-friendly/v*.
+tagFormat: "dyslexia-friendly/v${version}"

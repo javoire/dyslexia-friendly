@@ -7,7 +7,7 @@ import '../../shared/css/fonts.css';
 import '../css/contentscript.css';
 
 import { RULER_ID } from './lib/consts';
-import { UserConfig } from './lib/store';
+import { store, UserConfig } from './lib/store';
 import { applyConfigToRoot } from './lib/applyConfig';
 
 interface RuntimeMessage {
@@ -36,6 +36,8 @@ $(document).ready(function () {
       hostname: window.location.hostname,
     });
   }
+
+  store.subscribe(applyConfigOnPage);
 
   chrome.runtime.onMessage.addListener(function (
     request: RuntimeMessage,

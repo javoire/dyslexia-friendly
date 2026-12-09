@@ -116,6 +116,10 @@ const sharedConfig = {
           from: sharedSrcPath + '/img',
           to: 'img',
         },
+        {
+          from: sharedSrcPath + '/fonts/open-dyslexic-alt-a/LICENSE.txt',
+          to: 'fonts/OpenDyslexicAlta-LICENSE.txt',
+        },
         // we don't need to copy fonts over bc they are copied via webpack
         // resolving the font.css and the font files from e.g. popup.js
       ],

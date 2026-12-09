@@ -17,6 +17,10 @@ body.dyslexia-friendly-font-opendyslexic {
   font-family: 'opendyslexic' !important;
 }
 
+body.dyslexia-friendly-font-opendyslexicalta {
+  font-family: 'opendyslexicalta' !important;
+}
+
 body.dyslexia-friendly-font-opendyslexicmono {
   font-family: 'opendyslexicmono' !important;
 }
@@ -47,6 +51,10 @@ label[for='font-couriernew-radio'] {
 
 label[for='font-opendyslexic-radio'] {
   font-family: 'opendyslexic' !important;
+}
+
+label[for='font-opendyslexicalta-radio'] {
+  font-family: 'opendyslexicalta' !important;
 }
 
 label[for='font-opendyslexicmono-radio'] {
