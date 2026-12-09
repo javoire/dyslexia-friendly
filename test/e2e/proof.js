@@ -27,6 +27,7 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { isDeepStrictEqual } from 'util';
 import puppeteer from 'puppeteer';
 import ffmpegPath from 'ffmpeg-static';
 
@@ -135,6 +136,23 @@ const openArticle = async (browser) => {
   await page.bringToFront();
   await sleep(1500);
   return page;
+};
+
+const readStoredSettings = async (browser, id, markProfile = false) => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`chrome-extension://${id}/options.html`);
+    return await page.evaluate(async (markProfile) => {
+      if (markProfile) await chrome.storage.local.set({ proofProfileMarker: true });
+      const [{ config }, { proofProfileMarker }] = await Promise.all([
+        chrome.storage.sync.get('config'),
+        chrome.storage.local.get('proofProfileMarker'),
+      ]);
+      return { config: config ?? null, proofProfileMarker };
+    }, markProfile);
+  } finally {
+    await page.close();
+  }
 };
 
 let recorder;
@@ -323,6 +341,7 @@ try {
   await sleep(500);
   await recorder.stop();
   recorder = undefined;
+  const beforeRelaunch = await readStoredSettings(browser, ext.id, true);
   await browser.close();
 
   // --- Relaunch the same profile ------------------------------------------
@@ -341,7 +360,9 @@ try {
   const again = await openArticle(browser);
   const kept = (s) =>
     /comic/i.test(s.font) &&
+    parseFloat(s.fontSize) > 20 &&
     s.background === 'rgb(253, 246, 227)' &&
+    s.color === 'rgb(26, 60, 143)' &&
     s.paragraphBackground === 'rgba(0, 0, 0, 0)' &&
     s.ruler?.visible === false;
   let s = await readArticle(again);
@@ -350,7 +371,15 @@ try {
     s = await readArticle(again);
   }
   await again.screenshot({ path: path.join(outDir, '12-after-relaunch.png') });
-  record('12-settings-kept-after-relaunch', kept(s), s);
+  const afterRelaunch = await readStoredSettings(browser, ext.id);
+  record(
+    '12-settings-kept-after-relaunch',
+    kept(s) &&
+      afterRelaunch.proofProfileMarker === true &&
+      beforeRelaunch.config !== null &&
+      isDeepStrictEqual(beforeRelaunch.config, afterRelaunch.config),
+    { ...s, beforeRelaunch, afterRelaunch },
+  );
 } finally {
   if (recorder) await recorder.stop();
   await browser.close();

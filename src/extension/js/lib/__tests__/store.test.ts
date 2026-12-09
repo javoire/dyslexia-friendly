@@ -1,45 +1,47 @@
 import { DEFAULT_CONFIG, store, updateChangedConfigValues } from '../store';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, jest, test } from '@jest/globals';
 
 describe('store', () => {
-  test('getAll() returns default config if none already exists', (done) => {
+  test('getAll() supplies defaults without writing them on a fresh profile', () => {
+    const set = jest.fn();
     global.chrome = {
       storage: {
         sync: {
           get: function (key, fn) {
             fn({});
           },
+          set,
         },
       },
     };
-    store.getAll(function (config) {
-      try {
-        expect(config).toEqual(DEFAULT_CONFIG);
-        done();
-      } catch (error) {
-        done(error);
-      }
-    });
+    const onConfig = jest.fn();
+    store.getAll(onConfig);
+    expect(onConfig).toHaveBeenCalledWith(DEFAULT_CONFIG);
+    expect(set).not.toHaveBeenCalled();
   });
-  test('getAll() returns saved config in chrome.storage', (done) => {
-    const mockConfig = { rulerEnabled: false };
+  test('getAll() uses saved settings and fills missing fields without rewriting storage', () => {
+    const mockConfig = {
+      fontChoice: 'comicsans',
+      fontSize: 1.3,
+      backgroundEnabled: true,
+      backgroundChoice: 'cream',
+      rulerEnabled: false,
+    };
+    const set = jest.fn();
     global.chrome = {
       storage: {
         sync: {
           get: function (key, fn) {
-            fn({ config: { ...mockConfig } });
+            fn({ config: mockConfig });
           },
+          set,
         },
       },
     };
-    store.getAll(function (config) {
-      try {
-        expect(config).toEqual({ ...DEFAULT_CONFIG, ...mockConfig });
-        done();
-      } catch (error) {
-        done(error);
-      }
-    });
+    const onConfig = jest.fn();
+    store.getAll(onConfig);
+    expect(onConfig).toHaveBeenCalledWith({ ...DEFAULT_CONFIG, ...mockConfig });
+    expect(set).not.toHaveBeenCalled();
   });
   test('get() returns the value', (done) => {
     const mockConfig = { rulerEnabled: false };

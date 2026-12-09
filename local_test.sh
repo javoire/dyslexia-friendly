@@ -14,6 +14,4 @@ pnpm exec puppeteer browsers install chrome >/dev/null
 pnpm proof:setup >/dev/null
 # Jest discovery skips the merge train's verification checkout inside .git.
 pnpm test:integration --runTestsByPath test/integration/*.test.ts
-# The proof's relaunch check (step 12) finds the settings reset to the defaults
-# in roughly one run in four; give it one retry until that is understood.
-pnpm proof || node test/e2e/proof.js
+pnpm proof
