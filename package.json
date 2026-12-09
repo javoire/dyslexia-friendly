@@ -12,7 +12,7 @@
   "scripts": {
     "build": "NODE_ENV=production webpack",
     "build-dev": "NODE_ENV=development webpack",
-    "package": "./utils/package.sh",
+    "package": "node utils/package.js",
     "start": "pnpm website",
     "website": "NODE_ENV=development webpack-dev-server --config-name=website",
     "extension": "NODE_ENV=development webpack-dev-server --config-name=extension",

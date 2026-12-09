@@ -144,7 +144,9 @@ const extensionConfig = {
   optimization: {
     // Ensure no eval is used in extension builds
     concatenateModules: false,
-    minimize: env.NODE_ENV === 'production',
+    // Unminified, so anyone can read the store package and diff it against a
+    // rebuild of the public source (see README, "Verifying a release").
+    minimize: false,
   },
   entry: {
     popup: path.join(extensionSrcPath, 'js', 'popup.ts'),

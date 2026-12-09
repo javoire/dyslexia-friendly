@@ -14,6 +14,26 @@ Choose a reading font, including Open Dyslexic, Open Dyslexic Alt-A with a round
 
 The features listed here are also implemented: http://antijingoist.github.io/web-accessibility/
 
+## Verifying a release
+
+Every Chrome Web Store release since 2.10.0 has a `v<version>` tag here and a [GitHub release](https://github.com/javoire/dyslexia-friendly/releases) with the exact package uploaded to the store and its SHA-256. The tag holds everything needed to rebuild that package byte for byte: the source, a lockfile, and the Node and pnpm versions. The build is not minified, so you can also just read it.
+
+When a tag is pushed, this repository's own workflow (`.github/workflows/release.yml` in the tag) rebuilds the package. It compares the result with the checksum of the store upload, written in the tag message, and only publishes the GitHub release if they match. That run's log is public under [Actions](https://github.com/javoire/dyslexia-friendly/actions).
+
+To check it yourself:
+
+```shell
+$ git clone https://github.com/javoire/dyslexia-friendly && cd dyslexia-friendly
+$ git checkout v2.10.0                       # the version you have installed
+$ fnm use "$(cat .node-version)"             # or nvm, or any way to get that Node
+$ corepack enable                            # pnpm at the version in package.json
+$ unset LOG_LEVEL NODE_ENV                   # both change the build
+$ pnpm install --frozen-lockfile && pnpm build && pnpm package
+$ shasum -a 256 build/dyslexia-friendly.zip  # compare with the release's SHA256SUMS
+```
+
+To compare with what Chrome actually installed, unzip the package and diff it against the extension folder in your Chrome profile (`chrome://version` shows the profile path; the extension lives in `Extensions/miepjgfkkommhllbbjaedffcpkncboeo/<version>`). Expect only the store's own additions: a `_metadata` folder with its signature and an `update_url` entry in `manifest.json`.
+
 ## Develop
 
 ### Website
@@ -56,7 +76,7 @@ pnpm verify # verify all
 
 ### Publish and deploy
 
-See "Bazel and CI" in [AGENTS.md](AGENTS.md): the website deploys on every `main` push that changes it, and the extension is released to the Chrome Web Store weekly by semantic-release.
+See "Bazel and CI" in [AGENTS.md](AGENTS.md): the website deploys on every `main` push that changes it, and the extension is released to the Chrome Web Store weekly by semantic-release. Each release is tagged here; see "Verifying a release".
 
 ### Design
 

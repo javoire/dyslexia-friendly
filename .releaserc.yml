@@ -6,11 +6,11 @@ extends: semantic-release-monorepo
 branches:
   - main
 
+# The version reaches manifest.json in the public release commit, not here
+# (.github/scripts/dyslexia_friendly_release.py).
 plugins:
   - "@semantic-release/commit-analyzer"
   - "@semantic-release/release-notes-generator"
-  - - "@semantic-release/exec"
-    - prepareCmd: "jq --arg v '${nextRelease.version}' '.version = $v' src/extension/manifest.json > tmp.json && mv tmp.json src/extension/manifest.json"
   - "@semantic-release/github"
 
 preset: conventionalcommits
