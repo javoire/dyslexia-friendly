@@ -4,6 +4,8 @@ The Chrome extension and the dyslexiafriendly.dev website. Run the commands belo
 
 The public [javoire/dyslexia-friendly](https://github.com/javoire/dyslexia-friendly) repo is a read-only mirror of this directory: `.github/workflows/dyslexia-friendly-mirror.yml` replays every `main` commit that touches it onto that repo's `main`, so anything committed here is published there. Never put secrets, private notes or other apps' details in this directory or in the messages of commits that touch it. Changes land here, never in the mirror; a push to the mirror would block the next sync.
 
+Pull requests on the mirror (see `CONTRIBUTING.md`) are brought in with `tools/dyslexia-friendly-pr.py import <number>`. It applies the pull request to this directory as one commit, authored by the contributor and ending in `Imported from <pull request URL>.`. Land that commit as usual. Once the mirror has published it, run `tools/dyslexia-friendly-pr.py close <number>` to thank the contributor, link the published commit and close the pull request. The subject must be a conventional commit, because it decides the next store release, so pass `--subject` when the title isn't one. Leave out files this directory no longer has (`yarn.lock`) with `--exclude`. It refuses a pull request that touches `.github/`, because that would run as a workflow on the public repo. Review the change before landing it, as you would any outside code.
+
 ## Development Commands
 
 ### Build and Development

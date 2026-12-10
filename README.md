@@ -1,6 +1,6 @@
 # DyslexiaFriendly
 
-> This repository is a read-only mirror. Development happens in a private monorepo, and every change made there is synced here. Issues are welcome.
+> This repository is a read-only mirror. Development happens in a private monorepo, and every change made there is synced here. Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) for how a pull request lands.
 
 #### [Install from Chrome Web Store](https://chrome.google.com/webstore/detail/dyslexia-friendly/miepjgfkkommhllbbjaedffcpkncboeo)
 
