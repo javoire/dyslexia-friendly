@@ -1,18 +1,38 @@
 #!/usr/bin/env bash
+# Uploads PACKAGE_PATH to the Chrome Web Store and submits it for review,
+# through the Chrome Web Store API v2.
+#
+# Needs ACCESS_TOKEN (scope https://www.googleapis.com/auth/chromewebstore),
+# PUBLISHER_ID and APP_ID. Run from the directory that holds the package.
 
-set -e
+set -euo pipefail
 
-# Upload and publish to Chrome Web Store
+api="https://chromewebstore.googleapis.com"
+item="publishers/${PUBLISHER_ID}/items/${APP_ID}"
+auth=(-H "Authorization: Bearer ${ACCESS_TOKEN}")
 
-echo "------- Init -------"
-VERSION=$(jq -r '.version' src/extension/manifest.json)
-echo "Uploading version: ${VERSION}"
-ACCESS_TOKEN=$(curl --fail "https://oauth2.googleapis.com/token" -d "client_secret=${CLIENT_SECRET}&grant_type=refresh_token&refresh_token=${REFRESH_TOKEN}&client_id=${CLIENT_ID}" | jq -r .access_token)
-echo "------- Upload -------"
-curl --fail -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "x-goog-api-version: 2" -X PUT -T "${PACKAGE_PATH}" "https://www.googleapis.com/upload/chromewebstore/v1.1/items/${APP_ID}"
-# Tells the release workflow the package reached the store, even if the
-# publish call below fails.
-[ -n "${GITHUB_OUTPUT:-}" ] && echo "uploaded=true" >> "$GITHUB_OUTPUT"
-echo "------- Publish -------"
-# this last call will fail and return 400 if the extension was recently published and is still stuck in review:
-curl --fail -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "x-goog-api-version: 2" -H "Content-Length: 0" -X POST "https://www.googleapis.com/chromewebstore/v1.1/items/${APP_ID}/publish"
+echo "Uploading version $(jq -r '.version' src/extension/manifest.json)"
+state=$(curl --fail-with-body -sS "${auth[@]}" -X POST -T "${PACKAGE_PATH}" "${api}/upload/v2/${item}:upload" | jq -r .uploadState)
+for _ in $(seq 180); do
+  case "$state" in
+    *IN_PROGRESS*)
+      sleep 5
+      state=$(curl --fail-with-body -sS "${auth[@]}" "${api}/v2/${item}:fetchStatus" | jq -r .lastAsyncUploadState)
+      ;;
+    *) break ;;
+  esac
+done
+echo "Upload: ${state}"
+if [ "$state" != SUCCEEDED ]; then
+  echo "The upload did not succeed." >&2
+  exit 1
+fi
+
+# Submits the upload for review. Fails while an earlier submission is still
+# in review; submit from the Developer Dashboard once it clears.
+curl --fail-with-body -sS "${auth[@]}" -H "Content-Length: 0" -X POST "${api}/v2/${item}:publish" | jq .
+
+# Tells the release workflow the store accepted the submission.
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "published=true" >> "$GITHUB_OUTPUT"
+fi
