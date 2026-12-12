@@ -72,5 +72,16 @@
   "prettier": {
     "singleQuote": true
   },
-  "private": true
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [],
+    "packageExtensions": {
+      "webpack-string-replacer": {
+        "peerDependencies": {
+          "webpack": "*"
+        }
+      }
+    }
+  }
 }
