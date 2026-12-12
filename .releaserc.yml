@@ -11,7 +11,13 @@ branches:
 plugins:
   - "@semantic-release/commit-analyzer"
   - "@semantic-release/release-notes-generator"
-  - "@semantic-release/github"
+  # Only the release itself: CI's token can't read issues, and the monorepo's
+  # issues and pull requests aren't this extension's.
+  - - "@semantic-release/github"
+    - successComment: false
+      failComment: false
+      failTitle: false
+      releasedLabels: false
 
 preset: conventionalcommits
 # Releases before the move to the monorepo were tagged v*; those tags were
