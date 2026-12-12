@@ -147,8 +147,13 @@ sh_test(
         "//tools:verify_local.sh",
     ],
     tags = [
-        "local",
         "manual",
-        "no-remote-cache",
+        # Unsandboxed on the host, like `local`, but cacheable: `local` and `no-remote-cache`
+        # keep a result out of the verifier's disk cache too, so only the last run's inputs
+        # stayed cached. A result for any input set seen before is reused now (a train after
+        # a failed one). Never uploaded to BuildBuddy: it holds this Mac's results only.
+        "no-remote-cache-upload",
+        "no-remote-exec",
+        "no-sandbox",
     ],
 )
