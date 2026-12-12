@@ -6,7 +6,7 @@ set -euo pipefail
 source "$(dirname "$(realpath "$0")")/../../tools/verify_local.sh"
 verify_local_init apps/dyslexia-friendly/local_test.sh
 cd "$ROOT"
-pnpm install --frozen-lockfile
+verify_pnpm_install
 cd apps/dyslexia-friendly
 # pnpm skips dependency install scripts, so fetch Puppeteer's Chrome (cached
 # under ~/.cache/puppeteer) and ffmpeg-static's binary here.
