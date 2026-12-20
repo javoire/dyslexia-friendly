@@ -1,0 +1,59 @@
+name: release
+
+# Rebuilds the Chrome Web Store package from this tag, checks it is byte for
+# byte the package that was uploaded to the store (its SHA-256 is in the tag
+# message), and publishes it as a GitHub release.
+#
+# This file only exists in release tags: the development repo adds it to each
+# tag's commit, together with the lockfile and versions the rebuild needs.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Build the package
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm package
+
+      - name: Compare with the store package
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          expected=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed -n 's/^SHA-256: //p')
+          actual=$(sha256sum build/dyslexia-friendly.zip | cut -d' ' -f1)
+          echo "Store package: $expected"
+          echo "Rebuild:       $actual"
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::The rebuild does not match the store package."
+            exit 1
+          fi
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="dyslexia-friendly-$GITHUB_REF_NAME.zip"
+          cp build/dyslexia-friendly.zip "$zip"
+          sha256sum "$zip" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "$zip" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "The exact package uploaded to the Chrome Web Store, rebuilt from this tag by this repository's own workflow and checked against the store upload's SHA-256. See the README's \"Verifying a release\" to check it yourself."
