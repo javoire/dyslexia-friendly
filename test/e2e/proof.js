@@ -229,6 +229,20 @@ try {
   await openPopup();
   await popup.screenshot({ path: path.join(outDir, '03-popup-opened.png') });
 
+  // The popup's Ko-fi tip link opens the Ko-fi page in a new tab.
+  const supportLink = await popup.$eval('#support-link', (a) => ({
+    href: a.href,
+    target: a.target,
+    visible: a.getBoundingClientRect().height > 0,
+  }));
+  record(
+    '03a-popup-support-link',
+    supportLink.href === 'https://ko-fi.com/dyslexiafriendly' &&
+      supportLink.target === '_blank' &&
+      supportLink.visible,
+    supportLink,
+  );
+
   await click('#font-opendyslexicalta-radio');
   await step(
     '03b-popup-font-open-dyslexic-alt-a',

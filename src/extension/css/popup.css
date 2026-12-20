@@ -197,3 +197,24 @@ label[for='font-opendyslexicmono-radio'] {
   font-size: 12px;
   opacity: 0.5;
 }
+
+#popup-wrapper .support-link {
+  margin: 4px 10px 14px;
+  text-align: center;
+  font-size: 13px;
+}
+
+#popup-wrapper .support-link a {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: inherit;
+  opacity: 0.75;
+  text-decoration: none;
+}
+
+#popup-wrapper .support-link a:hover,
+#popup-wrapper .support-link a:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}

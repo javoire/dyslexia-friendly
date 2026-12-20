@@ -14,6 +14,10 @@ Choose a reading font, including Open Dyslexic, Open Dyslexic Alt-A with a round
 
 The features listed here are also implemented: http://antijingoist.github.io/web-accessibility/
 
+## Support
+
+Dyslexia Friendly is free, with no ads and no tracking. If it helps you, you can [leave a tip on Ko-fi](https://ko-fi.com/dyslexiafriendly).
+
 ## Verifying a release
 
 Every Chrome Web Store release since 2.10.0 has a `v<version>` tag here and a [GitHub release](https://github.com/javoire/dyslexia-friendly/releases) with the exact package uploaded to the store and its SHA-256. The tag holds everything needed to rebuild that package byte for byte: the source, a lockfile, and the Node and pnpm versions. The build is not minified, so you can also just read it.
