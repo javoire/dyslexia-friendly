@@ -9,6 +9,7 @@ import '../css/popup.css';
 import { formToConfig, debug } from './lib/util';
 import { DEFAULT_CONFIG, UserConfig } from './lib/store';
 import { updateUiFromConfig } from './lib/popupForm';
+import { createWordHighlight } from './lib/wordHighlight';
 
 // Last-known per-site blacklist (RAN-21). The live-preview push builds its
 // payload from the form, which has no disabledSites field; we merge this in so
@@ -143,10 +144,18 @@ window.onload = function () {
     const ruler = $('#dyslexia-friendly-ruler');
     const configForm = $('#configForm');
     const body = $('body');
+    const wordHighlight = createWordHighlight(document.body);
+
+    function render(config: UserConfig): void {
+      updateUiFromConfig(config, inputs, body, ruler);
+      wordHighlight.setEnabled(
+        config.extensionEnabled && config.wordHighlightEnabled,
+      );
+    }
 
     // set UI state once on startup if webpack devserver
     if (isDevServer) {
-      updateUiFromConfig(DEFAULT_CONFIG, inputs, body, ruler);
+      render(DEFAULT_CONFIG);
     }
 
     // initially hide ruler, it'll be temporarily shown
@@ -156,12 +165,7 @@ window.onload = function () {
     // continuous (live) event handler on input change
     inputs.on('input', function () {
       // update changes live in the popup
-      updateUiFromConfig(
-        { ...DEFAULT_CONFIG, ...formToConfig(configForm) } as UserConfig,
-        inputs,
-        body,
-        ruler,
-      );
+      render({ ...DEFAULT_CONFIG, ...formToConfig(configForm) } as UserConfig);
 
       // update changes live on the page for immediate feedback
       // this sends directly to the active tab, not via storage, to not spam the storage
@@ -203,22 +207,18 @@ window.onload = function () {
 
     configForm.submit(function (e) {
       // save to storage
-      saveFormStateToStore($(this), (config) => {
-        // update UI with the saved config
-        updateUiFromConfig(config, inputs, body, ruler);
-      });
+      saveFormStateToStore($(this), render);
       e.preventDefault();
     });
 
     // bind ruler to mouse
     body.mousemove((event: JQuery.MouseMoveEvent) => {
       ruler.css('top', event.pageY);
+      wordHighlight.move(event);
     });
 
     // On popup open, load config from store and update ui,
-    chrome.runtime.sendMessage({ message: 'getConfig' }, (config) => {
-      updateUiFromConfig(config, inputs, body, ruler);
-    });
+    chrome.runtime.sendMessage({ message: 'getConfig' }, render);
 
     // per-site blacklist toggle (RAN-21)
     setupDisableSiteToggle();

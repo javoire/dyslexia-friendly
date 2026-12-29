@@ -18,6 +18,7 @@ import { formToConfig, debug } from '../../extension/js/lib/util';
 import { DEFAULT_CONFIG, UserConfig } from '../../extension/js/lib/store';
 import { updateUiFromConfig } from '../../extension/js/lib/popupForm';
 import { applyConfigToRoot } from '../../extension/js/lib/applyConfig';
+import { createWordHighlight } from '../../extension/js/lib/wordHighlight';
 
 const FONT_COLOR_STYLE_ID = 'dyslexia-friendly-site-font-color-style';
 
@@ -53,6 +54,7 @@ function setupLiveDemo(): void {
   const previewSink = $('<div></div>');
   const ruler = $('#dyslexia-friendly-ruler-site');
   const siteRootEl = siteRoot.get(0) as HTMLElement;
+  const wordHighlight = createWordHighlight(siteRootEl);
 
   function currentConfig(): UserConfig {
     return { ...SITE_DEFAULT_CONFIG, ...formToConfig(configForm) } as UserConfig;
@@ -66,6 +68,7 @@ function setupLiveDemo(): void {
     applyConfigToRoot(config, {
       root: siteRoot,
       ruler,
+      wordHighlight,
       scaleRoot: siteRootEl,
       fontColorStyleId: FONT_COLOR_STYLE_ID,
       hostname: null,
@@ -84,6 +87,7 @@ function setupLiveDemo(): void {
   // The ruler follows the cursor across the whole page.
   siteRoot.on('mousemove', function (event: JQuery.MouseMoveEvent) {
     ruler.css('top', event.clientY);
+    wordHighlight.move(event);
   });
 }
 
