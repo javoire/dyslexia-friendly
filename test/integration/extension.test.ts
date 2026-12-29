@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import { Browser, Page } from 'puppeteer';
 import {
   loadExtensionInBrowser,
@@ -187,6 +189,117 @@ describe('Dyslexia Friendly Extension Integration Tests', () => {
   });
 
   describe('Content Script Integration', () => {
+    test('word highlighting follows the pointer without modifying the article', async () => {
+      const server = createServer((_request, response) => {
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.end(`
+          <body style="height: 200vh">
+            <p style="font-size: 28px">Read slowly</p>
+            <input value="Example"><textarea>Example</textarea>
+            <div contenteditable="true">Editable</div>
+          </body>
+        `);
+      });
+      const page = await context.browser.newPage();
+      const popup = await openExtensionPopup(context);
+      const overlay = '#dyslexia-friendly-word-highlight';
+      const toggle = 'input[name="wordHighlightEnabled"]';
+      try {
+        server.listen(0, '127.0.0.1');
+        await once(server, 'listening');
+        const addr = server.address();
+        if (!addr || typeof addr === 'string') throw new Error('No test port');
+        await page.goto(`http://127.0.0.1:${addr.port}/`);
+        await page.waitForSelector('body.dyslexia-friendly');
+        await page.evaluate(() => document.fonts.ready);
+        expect(
+          await popup.$eval(toggle, (el) => (el as HTMLInputElement).checked),
+        ).toBe(false);
+        expect(await page.$(overlay)).toBeNull();
+        await popup.click(toggle);
+        await page.bringToFront();
+        await page.waitForSelector(overlay);
+
+        const hoverWord = async (start: number, end: number) => {
+          const box = await page.$eval(
+            'p',
+            (p, from, to) => {
+              const range = document.createRange();
+              range.setStart(p.firstChild!, from);
+              range.setEnd(p.firstChild!, to);
+              const { x, y, width, height } = range.getBoundingClientRect();
+              return { x, y, width, height };
+            },
+            start,
+            end,
+          );
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          return box;
+        };
+        for (const [start, end] of [
+          [0, 4],
+          [5, 11],
+        ]) {
+          const expected = await hoverWord(start, end);
+          await page.waitForFunction(
+            (selector, box) => {
+              const rect = document
+                .querySelector(selector)
+                ?.getBoundingClientRect();
+              return (
+                rect &&
+                Math.abs(rect.x - box.x) < 1 &&
+                Math.abs(rect.y - box.y) < 1 &&
+                Math.abs(rect.width - box.width) < 1 &&
+                Math.abs(rect.height - box.height) < 1
+              );
+            },
+            {},
+            overlay,
+            expected,
+          );
+        }
+        expect(await page.$eval('p', (p) => p.innerHTML)).toBe('Read slowly');
+        expect(
+          await page.$eval(overlay, (el) => getComputedStyle(el).pointerEvents),
+        ).toBe('none');
+        await hoverWord(4, 5);
+        await page.waitForSelector(overlay, { hidden: true });
+        for (const selector of ['input', 'textarea', '[contenteditable]']) {
+          await hoverWord(0, 4);
+          await page.waitForSelector(overlay, { visible: true });
+          await page.hover(selector);
+          await page.waitForSelector(overlay, { hidden: true });
+        }
+        await hoverWord(0, 4);
+        await page.waitForSelector(overlay, { visible: true });
+        await page.evaluate(() => window.scrollBy(0, 20));
+        await page.waitForSelector(overlay, { hidden: true });
+
+        const configure = (changes: {
+          disabledSites?: string[];
+          extensionEnabled?: boolean;
+        }) =>
+          popup.evaluate(async (patch) => {
+            const { config } = await chrome.storage.sync.get('config');
+            await chrome.storage.sync.set({ config: { ...config, ...patch } });
+          }, changes);
+        await hoverWord(5, 11);
+        await page.waitForSelector(overlay, { visible: true });
+        await configure({ disabledSites: ['127.0.0.1'] });
+        await page.waitForSelector(overlay, { hidden: true });
+        await configure({ disabledSites: [] });
+        await page.waitForSelector(overlay);
+        await hoverWord(0, 4);
+        await page.waitForSelector(overlay, { visible: true });
+        await configure({ extensionEnabled: false });
+        await page.waitForSelector(overlay, { hidden: true });
+      } finally {
+        server.close();
+        await Promise.all([page.close(), popup.close()]);
+      }
+    });
+
     test('content script should inject on web pages', async () => {
       // Since content scripts only work on http/https URLs and not data URLs,
       // let's test the extension popup functionality instead

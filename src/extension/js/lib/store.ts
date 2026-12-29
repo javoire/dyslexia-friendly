@@ -6,6 +6,7 @@ export interface UserConfig {
   fontSizeEnabled: boolean;
   rulerEnabled: boolean;
   paragraphShadingEnabled: boolean;
+  wordHighlightEnabled: boolean;
   rulerSize: number;
   rulerColor: string;
   rulerOpacity: number;
@@ -33,6 +34,7 @@ export const DEFAULT_CONFIG: UserConfig = {
   fontSizeEnabled: true,
   rulerEnabled: true,
   paragraphShadingEnabled: true,
+  wordHighlightEnabled: false,
   rulerSize: 30,
   rulerColor: '#000000',
   rulerOpacity: 0.1,

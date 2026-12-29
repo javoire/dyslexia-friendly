@@ -8,6 +8,7 @@ import {
 } from './consts';
 import { applyFontScale } from './fontScale';
 import { UserConfig } from './store';
+import type { createWordHighlight } from './wordHighlight';
 
 /**
  * Options for {@link applyConfigToRoot}.
@@ -15,6 +16,7 @@ import { UserConfig } from './store';
  * - `root`: the element the styling classes/inline styles are applied to. In
  *   the extension this is `<body>`; on the marketing site it is the demo panel.
  * - `ruler`: the ruler element to size/position/show/hide.
+ * - `wordHighlight`: the word overlay for this root.
  * - `scaleRoot`: the element the font-scale class/CSS var goes on. The
  *   extension scales the whole page (`<html>`); the site scales only the panel.
  * - `fontColorStyleId`: id of the injected <style> tag carrying the font-color
@@ -25,6 +27,7 @@ import { UserConfig } from './store';
 export interface ApplyConfigOptions {
   root: JQuery<HTMLElement>;
   ruler: JQuery<HTMLElement>;
+  wordHighlight: ReturnType<typeof createWordHighlight>;
   scaleRoot: HTMLElement;
   fontColorStyleId: string;
   hostname: string | null;
@@ -98,6 +101,10 @@ export function applyConfigToRoot(
   // as fully disabled. hostname === null disables the check (website demo).
   const siteDisabled =
     hostname !== null && (config.disabledSites || []).includes(hostname);
+
+  options.wordHighlight.setEnabled(
+    config.extensionEnabled && !siteDisabled && config.wordHighlightEnabled,
+  );
 
   root.toggleClass(
     'dyslexia-friendly-paragraph-shading',

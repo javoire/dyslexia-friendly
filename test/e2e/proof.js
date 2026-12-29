@@ -112,6 +112,8 @@ const readArticle = (page) =>
     );
     const ruler = document.querySelector('#dyslexia-friendly-ruler');
     return {
+      wordHighlight: document.querySelector('#dyslexia-friendly-word-highlight')
+        ?.getBoundingClientRect().toJSON(),
       bodyClass: document.body.className,
       font: cs.fontFamily,
       altFontLoaded: altFont?.status === 'loaded',
@@ -293,6 +295,21 @@ try {
     '08d-hover-highlighting-remains',
     (s) => s.paragraphBackground === 'rgba(0, 0, 0, 0.1)',
   );
+  await click('#word-highlight-switch-checkbox');
+  await page.waitForSelector('#dyslexia-friendly-word-highlight');
+  const firstWord = await page.$eval('#p1', (p) => {
+    const range = document.createRange();
+    range.setStart(p.firstChild, 0);
+    range.setEnd(p.firstChild, p.firstChild.textContent.indexOf(' '));
+    return range.getBoundingClientRect().toJSON();
+  });
+  await page.mouse.move(firstWord.x + firstWord.width / 2, firstWord.y + firstWord.height / 2);
+  await step('08d-word-under-cursor', (s) =>
+    ['x', 'y', 'width', 'height'].every(
+      (key) => Math.abs(s.wordHighlight[key] - firstWord[key]) < 1,
+    ),
+  );
+  await click('#word-highlight-switch-checkbox');
   await page.mouse.move(0, 0);
 
   const openInactiveArticle = async () => {

@@ -12,6 +12,8 @@ DyslexiaFriendly is a Google Chrome extension that increases readabilty of web p
 
 Choose a reading font, including Open Dyslexic, Open Dyslexic Alt-A with a rounded lowercase a, and Comic Sans. The popup lets you turn alternating paragraph shading and the reading ruler on or off independently. Hovering over a paragraph still highlights it when alternating shading is off.
 
+To focus on one word at a time, turn on **Highlight the word under the cursor** in the popup. The option is off by default and leaves the page text unchanged.
+
 The features listed here are also implemented: http://antijingoist.github.io/web-accessibility/
 
 ## Support
